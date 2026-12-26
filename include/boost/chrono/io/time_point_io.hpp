@@ -1120,8 +1120,10 @@ namespace boost
           std::locale loc = is.getloc();
           const std::time_get<CharT>& tg = std::use_facet<std::time_get<CharT> >(loc);
           const std::ctype<CharT>& ct = std::use_facet<std::ctype<CharT> >(loc);
-          tm tm; // {0}
-          std::memset(&tm, 0, sizeof(std::tm));
+          // Start at 1970-01-01 for fields omitted from the input format.
+          std::tm tm = {};
+          tm.tm_year = 1970 - 1900;
+          tm.tm_mday = 1;
 
           typedef std::istreambuf_iterator<CharT, Traits> It;
           if (pb == pe)

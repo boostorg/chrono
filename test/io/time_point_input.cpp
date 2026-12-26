@@ -184,6 +184,9 @@ void check_all_system_clock()
   test_good_system_clock ("1970-01-01 00:08:20.000000 +0000", duration<boost::int_least64_t, deci> (5000));
   test_good_system_clock ("1970-01-01 00:02:46.666667 +0000", duration<boost::int_least64_t, ratio<1, 30> > (5000));
 
+  test_good_utc_fmt_system_clock ("01", "%S", seconds(1));
+  test_good_utc_fmt_system_clock ("01-02", "%m-%d", hours(24));
+  test_good_utc_fmt_system_clock ("1971-01", "%Y-%m", hours(365 * 24));
   test_good_utc_fmt_system_clock ("1970-01-01 02:00:00", "%Y-%m-%d %H:%M:%S", hours(2));
   test_good_utc_fmt_system_clock ("1970-01-01 02:00:00", "%F %H:%M:%S", hours(2));
   test_good_utc_fmt_system_clock ("1970-01-01 02", "%Y-%m-%d %H", hours(2));
