@@ -6490,6 +6490,8 @@ obtains a `std::time_get` facet from `is`, and obtains a formatting string in th
 insertion operator. Extract a `tm` using the supplied formatting string, or if empty, defaulted as described for the 
 insertion operator. Note that extraction does not use the __timezone data stored in the `is` for the 
 defaulted string as the __timezone information is stored in the stream.
+With a custom format, omitted date and time fields default to their values in
+`1970-01-01 00:00:00` in the selected time zone.
 
 Any `time_point<system_clock, __Duration>` inserted, and then extracted should result in an equal 
 `time_point<system_clock, __Duration>`, excepting any precision that did not get inserted.
