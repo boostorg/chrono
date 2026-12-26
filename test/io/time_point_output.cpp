@@ -12,6 +12,7 @@
 #include <locale>
 #include <ctime>
 #include <cstdio>
+#include <cstdlib>
 
 template <typename Clock, typename D>
 void test_good_prefix(const char* str, D d)
@@ -246,8 +247,90 @@ void test_gmtime(std::time_t t)
 #endif
 
 
+#if BOOST_CHRONO_VERSION >= 2 && defined(BOOST_CHRONO_PROVIDES_DATE_IO_FOR_SYSTEM_CLOCK_TIME_POINT) \
+    && defined(BOOST_CHRONO_POSIX_API) && !defined(BOOST_CHRONO_INTERNAL_GMTIME)
+// Use deterministic POSIX timezone rules and restore the process environment.
+void test_utc_output_with_local_dst()
+{
+  using namespace boost::chrono;
+  const char* old_tz = std::getenv("TZ");
+  const bool had_tz = old_tz != 0;
+  const std::string saved_tz = had_tz ? old_tz : "";
+  const char* zones[] = {
+    "EST5EDT,M3.2.0/2,M11.1.0/2",
+    "CET-1CEST,M3.5.0/2,M10.5.0/3"
+  };
+  const std::time_t times[] = {
+    1583632799, 1583632800, 1583632801, // 2020-03-08, US local DST gap
+    1585447199, 1585447200, 1585447201, // 2020-03-29, EU local DST gap
+    1604194200, 1603593000, 1593604800  // overlap dates and summer offset
+  };
+  const char* format = "%Y-%m-%d %H:%M:%S %A %j %z %Z";
+  for (unsigned i = 0; i < sizeof(zones) / sizeof(zones[0]); ++i)
+  {
+    const int tz_error = ::setenv("TZ", zones[i], 1);
+    BOOST_TEST_EQ(tz_error, 0);
+    if (tz_error) continue;
+    ::tzset();
+    for (unsigned j = 0; j < sizeof(times) / sizeof(times[0]); ++j)
+    {
+      std::tm utc;
+      std::tm local;
+      if (!::gmtime_r(&times[j], &utc) || !::localtime_r(&times[j], &local))
+      {
+        BOOST_ERROR("Unable to construct reference time");
+        continue;
+      }
+      char expected[128];
+      const system_clock::time_point tp = system_clock::from_time_t(times[j]);
+      std::ostringstream defaults;
+      if (!std::strftime(expected, sizeof(expected), "%Y-%m-%d %H:%M:%S", &utc))
+      {
+        BOOST_ERROR("Unable to format reference UTC time");
+        continue;
+      }
+      defaults << tp;
+      BOOST_TEST(defaults.good());
+      BOOST_TEST_EQ(defaults.str(), std::string(expected) + ".000000000 +0000");
+      std::istringstream round_trip(defaults.str());
+      system_clock::time_point restored;
+      round_trip >> time_fmt(timezone::utc) >> restored;
+      BOOST_TEST(!round_trip.fail());
+      BOOST_TEST(restored == tp);
+
+      std::ostringstream custom;
+      if (!std::strftime(expected, sizeof(expected), format, &utc))
+      {
+        BOOST_ERROR("Unable to format custom reference UTC time");
+        continue;
+      }
+      custom << time_fmt(timezone::utc, format) << tp;
+      BOOST_TEST(custom.good());
+      BOOST_TEST_EQ(custom.str(), std::string(expected));
+
+      std::ostringstream local_out;
+      if (!std::strftime(expected, sizeof(expected), format, &local))
+      {
+        BOOST_ERROR("Unable to format reference local time");
+        continue;
+      }
+      local_out << time_fmt(timezone::local, format) << tp;
+      BOOST_TEST(local_out.good());
+      BOOST_TEST_EQ(local_out.str(), std::string(expected));
+    }
+  }
+  BOOST_TEST_EQ(had_tz ? ::setenv("TZ", saved_tz.c_str(), 1) : ::unsetenv("TZ"), 0);
+  ::tzset();
+}
+#endif
+
 int main()
 {
+#if BOOST_CHRONO_VERSION >= 2 && defined(BOOST_CHRONO_PROVIDES_DATE_IO_FOR_SYSTEM_CLOCK_TIME_POINT) \
+    && defined(BOOST_CHRONO_POSIX_API) && !defined(BOOST_CHRONO_INTERNAL_GMTIME)
+  test_utc_output_with_local_dst();
+#endif
+
 #if defined BOOST_CHRONO_INTERNAL_GMTIME
 #elif BOOST_CHRONO_VERSION == 2
   test_gmtime(  0 );

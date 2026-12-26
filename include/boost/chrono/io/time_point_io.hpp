@@ -965,9 +965,9 @@ namespace boost
             else
               tm = *tmp;
 #else
+            // gmtime_r already supplies UTC fields; mktime would interpret
+            // them in the local timezone and can change them at a DST gap.
             if (gmtime_r(&t, &tm) == 0) failed = true;
-            tm.tm_isdst = -1;
-            (void)mktime(&tm);
 
 #endif
 
