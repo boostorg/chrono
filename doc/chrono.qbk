@@ -3832,7 +3832,7 @@ __steady_clock satisfy the __clock_req.
 
 __steady_clock class provides access to the system-wide steady clock. The current time can be obtained by calling `steady_clock::now()`. There is no fixed relationship between values returned by `steady_clock::now()` and wall-clock time.
 
-    #ifdef BOOST_HAS_CLOCK_STEADY
+    #ifdef BOOST_CHRONO_HAS_CLOCK_STEADY
         class steady_clock {
         public:
             typedef __nanoseconds                          duration;
